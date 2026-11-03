@@ -1,4 +1,6 @@
+const dns=require("dns");
 
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const express=require("express");
 const app=express();
 const port = process.env.PORT;
@@ -14,10 +16,12 @@ const ExpressError=require("./utils/ExpressError.js");
 const passport=require("passport");
 const LocalStrategy=require("passport-local");
 
+
 const user=require("./backend/dashboard.js");
-const User=require("./models/user.js");
+const User = require("./models/init.js");
 const userOperations=require("./backend/userOperations.js");
 const admin=require("./backend/adminroute.js");
+
 
 const methodOverride = require("method-override");
 app.use(methodOverride("_method"));
