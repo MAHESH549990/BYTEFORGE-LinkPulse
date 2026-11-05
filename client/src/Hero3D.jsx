@@ -12,17 +12,17 @@ export default function Hero3D({onFail}){
     const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(38,1,.1,50); cam.position.set(0,0,7)
     scene.add(new THREE.HemisphereLight(0xf5f3ed,0x171a19,.6))
     const key=new THREE.DirectionalLight(0xfff1e0,2.2); key.position.set(4,5,5); scene.add(key)
-    const rim=new THREE.PointLight(0x79a99b,40,20); rim.position.set(-5,-1,2); scene.add(rim)
+    const rim=new THREE.PointLight(0x79a99b,52,20); rim.position.set(-5,-1,2); scene.add(rim)
     const group=new THREE.Group(); scene.add(group)
     const geo=new THREE.TorusKnotGeometry(1.5,.34,mobile?120:220,mobile?16:28,2,3)
-    const mat=new THREE.MeshStandardMaterial({color:0x79a99b,metalness:.85,roughness:.32})
+    const mat=new THREE.MeshStandardMaterial({color:0x8fc6af,metalness:.72,roughness:.28})
     group.add(new THREE.Mesh(geo,mat))
     const nodeGeo=new THREE.SphereGeometry(.12,20,20), nodeMat=new THREE.MeshStandardMaterial({color:0xd98252,emissive:0xd98252,emissiveIntensity:.5,roughness:.4})
     const curve=new THREE.CatmullRomCurve3(Array.from({length:120},(_,i)=>{const t=i/120*Math.PI*2,p=2,q=3,r=Math.cos(q*t)+2
       return new THREE.Vector3(r*Math.cos(p*t)*.75,r*Math.sin(p*t)*.75,-Math.sin(q*t)*.75)}),true)
     // Torus-knot param approximation: nodes sit on the loop
     ;[0,.33,.66].forEach(u=>{const n=new THREE.Mesh(nodeGeo,nodeMat);n.position.copy(curve.getPoint(u)).multiplyScalar(1.18);group.add(n)})
-    const floor=new THREE.Mesh(new THREE.CircleGeometry(3,48),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25}))
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(3,48),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.12}))
     floor.rotation.x=-Math.PI/2; floor.position.y=-2.4; scene.add(floor)
     const m={x:0,y:0}; let sp=0,visible=true,raf,t0=performance.now()
     const size=()=>{const w=el.clientWidth,h=el.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.position.z=w/h<.9?9.5:7;cam.updateProjectionMatrix()}

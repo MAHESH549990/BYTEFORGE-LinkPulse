@@ -33,15 +33,22 @@ function Hero(){
   const [fail,setFail]=useState(false)
   return <section className="hero" id="top"><div className="wrap herogrid">
     <div className="herotxt">
-      <p className="eyebrow hl">Link management · Redirect rules · Analytics</p>
-      <h1 className="hl">Every link has a <em>bigger story.</em></h1>
-      <p className="lead hl">Create smarter short links, control every destination, and turn every click into insight.</p>
+      <p className="eyebrow hero-kicker"><span className="hero-kicker-dot"/>LINK MANAGEMENT · REDIRECT RULES · ANALYTICS</p>
+      <h1 className="hl">Every link has<br/>a <em>bigger story.</em></h1>
+      <p className="lead hl">Create shorter links, control where they lead, and see what happens after every click.</p>
+      <div className="hero-actions hl"><Btn href="/user/register">Create your free link <ArrowRight size={17}/></Btn><a className="hero-secondary" href="#demo">Explore the workspace <span>↓</span></a></div>
+      <div className="hero-proof hl"><span><i/>Custom aliases</span><span><i/>Campaign insights</span><span><i/>Link controls</span></div>
     </div>
-    <div className="herovis">{fail?<div className="ring" aria-hidden="true"/>:
-      <Suspense fallback={<div className="ring" aria-hidden="true"/>}><Hero3D onFail={()=>setFail(true)}/></Suspense>}</div>
+    <div className="herovis">
+      <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/>
+      {fail?<div className="ring" aria-hidden="true"/>:<Suspense fallback={<div className="ring" aria-hidden="true"/>}><Hero3D onFail={()=>setFail(true)}/></Suspense>}
+      <div className="hero-visual-label">LINKPULSE <span>/</span> WORKSPACE</div>
+      <div className="hero-float-card link-float"><span className="hero-card-icon"><Link2 size={16}/></span><div><small>YOUR SHORT LINK</small><strong>linkpulse / launch</strong></div><ArrowRight size={16}/></div>
+      <div className="hero-float-card insight-float"><div className="insight-bars"><i/><i/><i/><i/><i/><i/><i/></div><div><small>CLICK ACTIVITY</small><strong>Turn clicks into context</strong></div></div>
+      <div className="hero-visual-caption"><span>CREATE</span><i/><span>CONTROL</span><i/><span>UNDERSTAND</span></div>
+    </div>
   </div></section>
-}
-function Problem(){
+}function Problem(){
   return <section className="light" id="product"><div className="wrap split">
     <div><p className="eyebrow">The problem</p><h2 className="rv">A short link is only the beginning.</h2>
       <ul className="plain">{['Links get hard to organise across campaigns.','Teams need to see where traffic comes from.','Shared links may need expiry, access limits or emergency deactivation.','Raw click counts don’t explain performance.'].map(t=> <li className="rv" key={t}>{t}</li>)}</ul></div>
