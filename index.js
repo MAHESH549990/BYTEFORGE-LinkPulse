@@ -1,6 +1,6 @@
 const express=require("express");
 const app=express();
-const port = process.env.PORT;
+const port = Number(process.env.PORT) || 3000;
 const path=require("path");
 const mongoose=require("mongoose");
 
@@ -93,10 +93,13 @@ app.get("/", (req, res) => {
     );
 });
 
-mongoose.connection.once("connected", () => {
-  app.listen(port, () => {
-    console.log("Server is running..");
-  });
+mongoose.connection.on("error", (err) => {
+  console.error("MongoDB connection error:", err.message);
+});
+
+// Start HTTP immediately so Render can detect the service port while MongoDB connects.
+app.listen(port, "0.0.0.0", () => {
+  console.log(`LinkPulse server listening on port ${port}`);
 });
 
 
