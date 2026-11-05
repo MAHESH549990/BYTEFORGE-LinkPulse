@@ -334,7 +334,7 @@
                                     <i class="fa-regular fa-eye text-primary"></i>
                                 </div>
 
-                                <div class="url-preview-value">
+                                <div class="url-preview-value" id="shortUrlPreview">
                                     https://linkpulse-es6s.onrender.com/user/s/your-custom-name
                                 </div>
                             </div>
@@ -429,11 +429,11 @@
 <script>
     const customNameInput = document.getElementById("customName");
     const shortUrlPreview = document.getElementById("shortUrlPreview");
-
-    customNameInput.addEventListener("input", function () {
-        const value = this.value.trim();
-
-        shortUrlPreview.textContent =
-            `localhost:8080/${value || "your-custom-name"}`;
-    });
+    const updateShortUrlPreview = () => {
+        if (!customNameInput || !shortUrlPreview) return;
+        const alias = customNameInput.value.trim().toLowerCase() || "your-custom-name";
+        shortUrlPreview.textContent = window.location.origin + "/user/s/" + alias;
+    };
+    customNameInput?.addEventListener("input", updateShortUrlPreview);
+    updateShortUrlPreview();
 </script>

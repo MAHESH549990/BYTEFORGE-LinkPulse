@@ -1,7 +1,7 @@
 
 <%- layout("routes/admin/boiler/adminboiler") %>
 
-<div class="container-fluid px-3 px-md-4 py-4">
+<div class="container-fluid px-3 px-md-4 py-4 admin-users-page">
 
     <!-- Page Header -->
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -71,8 +71,8 @@
                         <i class="fa-solid fa-arrow-pointer fs-4"></i>
                     </div>
                     <div>
-                        <p class="text-muted small mb-1">Total Clicks</p>
-                        <h4 class="fw-bold mb-0"><%= users.reduce((sum, user) => sum + (user.links ? user.links.reduce((linkSum, link) => linkSum + (Number(link.clicks) || 0), 0) : 0), 0).toLocaleString("en-IN") %></h4>
+                        <p class="text-muted small mb-1">Recorded Visits</p>
+                        <h4 class="fw-bold mb-0"><%= users.reduce((sum, user) => sum + (user.trackedVisits || 0), 0).toLocaleString("en-IN") %></h4>
                     </div>
                 </div>
             </div>
@@ -112,7 +112,7 @@
                         <th>Role</th>
                         <th>Joined</th>
                         <th>Total Links</th>
-                        <th>Total Clicks</th>
+                        <th>Recorded Visits</th>
                         <th>Campaigns</th>
                         <th>Details</th>
                     </tr>
@@ -164,7 +164,7 @@
                                 </td>
 
                                 <td class="fw-semibold">
-                                    <%= (user.links || []).reduce((sum, link) => sum + (Number(link.clicks) || 0), 0).toLocaleString("en-IN") %>
+                                    <%= (user.trackedVisits || 0).toLocaleString("en-IN") %>
                                 </td>
 
                                 <td>
@@ -210,7 +210,7 @@
                                                                 <th>Original URL</th>
                                                                 <th>Short Link</th>
                                                                 <th>Campaign</th>
-                                                                <th>Clicks</th>
+                                                                <th>Recorded Visits</th>
                                                                 <th>Created</th>
                                                             </tr>
                                                         </thead>
@@ -255,7 +255,7 @@
 
                                                                     <td>
                                                                         <span class="badge text-bg-success">
-                                                                            <%= Number(link.clicks) || 0 %>
+                                                                            <%= Number(link.trackedVisits) || 0 %>
                                                                         </span>
                                                                     </td>
 

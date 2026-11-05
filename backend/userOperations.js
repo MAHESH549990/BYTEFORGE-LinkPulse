@@ -12,12 +12,12 @@ router.get("/new/url",isAuthenticate,(req,res)=>{
   res.render("routes/newUrl.ejs");
 });
 
-router.post("/shorten/link",asyncWrap( async (req, res) => {
+router.post("/shorten/link", isAuthenticate, asyncWrap(async (req, res) => {
     try {
         const { originalUrl, customName } = req.body;
 
         // Check whether fields are empty
-        if (!originalUrl || !customName || !customName.trim()) {
+        if (typeof originalUrl !== "string" || typeof customName !== "string" || !originalUrl.trim() || !customName.trim()) {
             req.flash("error", "Please fill in all fields.");
             return res.redirect("/user/new/url");
         }
@@ -26,7 +26,7 @@ router.post("/shorten/link",asyncWrap( async (req, res) => {
         let parsedUrl;
 
         try {
-            parsedUrl = new URL(originalUrl);
+            parsedUrl = new URL(originalUrl.trim());
         } catch {
             req.flash("error", "Please enter a valid URL.");
             return res.redirect("/user/new/url");
@@ -34,11 +34,16 @@ router.post("/shorten/link",asyncWrap( async (req, res) => {
 
         if (!["http:", "https:"].includes(parsedUrl.protocol)) {
             req.flash("error", "Only HTTP and HTTPS URLs are allowed.");
-            return res.redirect("/user/new-url");
+            return res.redirect("/user/new/url");
         }
 
         // Normalize the custom name
         const shortUrl = customName.trim().toLowerCase();
+
+        if (!/^[a-z0-9_-]{3,40}$/.test(shortUrl)) {
+            req.flash("error", "Alias must be 3–40 characters using letters, numbers, hyphens, or underscores.");
+            return res.redirect("/user/new/url");
+        }
 
         // Check whether the custom name already exists
         const existingLink = await Link.findOne({ shortUrl });
@@ -256,171 +261,101 @@ router.get("/links/:id/analytics", isAuthenticate, asyncWrap( async (req, res) =
 }));
 
 function getIndiaDateKey(date) {
-    return new Intl.DateTimeFormat("en-CA", {
+    const parts = new Intl.DateTimeFormat("en-US", {
         timeZone: "Asia/Kolkata",
         year: "numeric",
         month: "2-digit",
         day: "2-digit"
-    }).format(date);
+    }).formatToParts(date);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
 }
-//analytics chart 
+
 router.get("/analytics", isAuthenticate, asyncWrap(async (req, res) => {
     try {
-        // Allowed analytics periods
         const allowedPeriods = [7, 30, 90];
         const requestedDays = Number(req.query.days) || 7;
+        const days = allowedPeriods.includes(requestedDays) ? requestedDays : 7;
+        const indiaOffsetMs = (5 * 60 + 30) * 60 * 1000;
+        const [year, month, day] = getIndiaDateKey(new Date()).split("-").map(Number);
+        const todayStart = new Date(Date.UTC(year, month - 1, day) - indiaOffsetMs);
+        const startDate = new Date(todayStart);
+        startDate.setUTCDate(startDate.getUTCDate() - (days - 1));
+        const endDate = new Date(todayStart);
+        endDate.setUTCDate(endDate.getUTCDate() + 1);
 
-        const days = allowedPeriods.includes(requestedDays)
-            ? requestedDays
-            : 7;
-
-        // Get today's date according to India timezone
-        const indiaToday = getIndiaDateKey(new Date());
-        const [year, month, day] = indiaToday.split("-").map(Number);
-
-        // Convert midnight IST to the equivalent UTC timestamp
-        const startDate = new Date(
-            Date.UTC(year, month - 1, day) -
-            (5 * 60 + 30) * 60 * 1000
-        );
-
-        // Start from midnight IST for the selected period
-        startDate.setUTCDate(
-            startDate.getUTCDate() - (days - 1)
-        );
-
-        // Get only the logged-in user's links
-        const links = await Link.find({
-            createdBy: req.user._id
-        }).sort({ createdAt: -1 });
-
+        const links = await Link.find({ createdBy: req.user._id }).sort({ createdAt: -1 });
         const linkIds = links.map(link => link._id);
+        const [visits, linkVisitCounts] = linkIds.length ? await Promise.all([
+            Visit.find({ link: { $in: linkIds }, visitedAt: { $gte: startDate, $lt: endDate } }).sort({ visitedAt: -1 }),
+            Visit.aggregate([
+                { $match: { link: { $in: linkIds } } },
+                { $group: { _id: "$link", count: { $sum: 1 } } }
+            ])
+        ]) : [[], []];
 
-        // Get visits within the selected period
-        const visits = linkIds.length
-            ? await Visit.find({
-                link: { $in: linkIds },
-                visitedAt: { $gte: startDate }
-            }).sort({ visitedAt: -1 })
-            : [];
-
-        // Prepare daily click counts using India dates
         const dailyMap = new Map();
-
         for (let i = 0; i < days; i++) {
             const date = new Date(startDate);
-
             date.setUTCDate(date.getUTCDate() + i);
-
-            const key = getIndiaDateKey(date);
-
-            dailyMap.set(key, 0);
+            dailyMap.set(getIndiaDateKey(date), 0);
         }
 
         const browserCounts = {};
         const deviceCounts = {};
         const referrerCounts = {};
-
-        // Process visits
         for (const visit of visits) {
-            const key = getIndiaDateKey(visit.visitedAt);
+            const dateKey = getIndiaDateKey(visit.visitedAt);
+            if (dailyMap.has(dateKey)) dailyMap.set(dateKey, dailyMap.get(dateKey) + 1);
 
-            if (dailyMap.has(key)) {
-                dailyMap.set(
-                    key,
-                    dailyMap.get(key) + 1
-                );
-            }
-
-            // Browser detection
             const ua = visit.userAgent || "";
-
             let browser = "Other";
+            if (/EdgA?\//i.test(ua)) browser = "Edge";
+            else if (/OPR\//i.test(ua)) browser = "Opera";
+            else if (/SamsungBrowser\//i.test(ua)) browser = "Samsung Internet";
+            else if (/FxiOS|Firefox\//i.test(ua)) browser = "Firefox";
+            else if (/CriOS|Chrome\//i.test(ua)) browser = "Chrome";
+            else if (/Safari\//i.test(ua)) browser = "Safari";
+
             let device = "Desktop";
+            if (/iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) device = "Tablet";
+            else if (/iPhone|Android|Mobile/i.test(ua)) device = "Mobile";
+            browserCounts[browser] = (browserCounts[browser] || 0) + 1;
+            deviceCounts[device] = (deviceCounts[device] || 0) + 1;
 
-            if (/Edg\//i.test(ua)) {
-                browser = "Edge";
-            } else if (/OPR\//i.test(ua)) {
-                browser = "Opera";
-            } else if (/Firefox\//i.test(ua)) {
-                browser = "Firefox";
-            } else if (/Chrome\//i.test(ua)) {
-                browser = "Chrome";
-            } else if (/Safari\//i.test(ua)) {
-                browser = "Safari";
-            }
-
-            // Device detection
-            if (/iPad|Tablet/i.test(ua)) {
-                device = "Tablet";
-            } else if (/iPhone|Android|Mobile/i.test(ua)) {
-                device = "Mobile";
-            }
-
-            browserCounts[browser] =
-                (browserCounts[browser] || 0) + 1;
-
-            deviceCounts[device] =
-                (deviceCounts[device] || 0) + 1;
-
-            // Referrer detection
             let referrer = visit.referrer || "Direct";
-
             if (referrer !== "Direct") {
-                try {
-                    const hostname = new URL(referrer).hostname;
-                    referrer = hostname.replace(/^www\./, "");
-                } catch {
-                    referrer = "Other";
-                }
+                try { referrer = new URL(referrer).hostname.replace(/^www\./, "") || "Direct"; }
+                catch { referrer = "Other"; }
             }
-
-            referrerCounts[referrer] =
-                (referrerCounts[referrer] || 0) + 1;
+            referrerCounts[referrer] = (referrerCounts[referrer] || 0) + 1;
         }
 
-        // All-time click count from each link
-        const totalClicks = links.reduce(
-            (sum, link) => sum + (link.clicks || 0),
-            0
-        );
-
-        // Top 5 links by clicks
+        const visitsByLink = new Map(linkVisitCounts.map(item => [item._id.toString(), item.count]));
+        const totalVisits = linkVisitCounts.reduce((sum, item) => sum + item.count, 0);
         const topLinks = [...links]
-            .sort((a, b) => (b.clicks || 0) - (a.clicks || 0))
+            .map(link => ({ ...link.toObject(), trackedVisits: visitsByLink.get(link._id.toString()) || 0 }))
+            .sort((a, b) => b.trackedVisits - a.trackedVisits)
             .slice(0, 5);
 
-        // Recent visits
-        const recentVisits = visits.slice(0, 10);
-
         res.render("routes/analytics.ejs", {
-            links,
-            visits,
-            days,
-            totalClicks,
+            links, visits, days,
+            totalClicks: totalVisits,
+            linksWithVisits: visitsByLink.size,
             periodClicks: visits.length,
-
             dailyLabels: [...dailyMap.keys()],
             dailyClicks: [...dailyMap.values()],
-
             browserLabels: Object.keys(browserCounts),
             browserValues: Object.values(browserCounts),
-
             deviceLabels: Object.keys(deviceCounts),
             deviceValues: Object.values(deviceCounts),
-
             referrerLabels: Object.keys(referrerCounts),
             referrerValues: Object.values(referrerCounts),
-
-            topLinks,
-            recentVisits
+            topLinks, recentVisits: visits.slice(0, 10)
         });
-
     } catch (err) {
         console.error("Analytics dashboard error:", err);
         res.status(500).send("Unable to load analytics dashboard");
     }
 }));
-
-
 module.exports=router;

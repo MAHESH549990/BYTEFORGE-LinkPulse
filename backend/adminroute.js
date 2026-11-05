@@ -118,69 +118,54 @@ router.get("/dashboard",isAdmin,asyncWrap(async (req, res) => {
 }));
 
 
-// View all users and their links
-// View all users, their links, and campaigns
+// View all users, their tracked visits, links, and campaigns.
 router.get("/users", isAdmin, asyncWrap(async (req, res) => {
-    const users = await User.find({
-        role: { $ne: "admin" }
-    }).lean();
-
+    const users = await User.find({ role: { $ne: "admin" } }).lean();
     const userIds = users.map(user => user._id);
-
     const [links, campaigns] = await Promise.all([
-        Link.find({
-            createdBy: { $in: userIds }
-        })
-        .sort({ createdAt: -1 })
-        .lean(),
-
-        Campaign.find({
-            createdBy: { $in: userIds }
-        })
-        .sort({ createdAt: -1 })
-        .lean()
+        Link.find({ createdBy: { $in: userIds } }).sort({ createdAt: -1 }).lean(),
+        Campaign.find({ createdBy: { $in: userIds } }).sort({ createdAt: -1 }).lean()
     ]);
 
+    const linkIds = links.map(link => link._id);
+    const visitTotals = linkIds.length ? await Visit.aggregate([
+        { $match: { link: { $in: linkIds } } },
+        { $group: { _id: "$link", count: { $sum: 1 } } }
+    ]) : [];
+    const visitsByLink = new Map(visitTotals.map(item => [item._id.toString(), item.count]));
     const linksByUser = new Map();
     const campaignsByUser = new Map();
 
     for (const link of links) {
         const userId = link.createdBy?.toString();
         if (!userId) continue;
-
-        if (!linksByUser.has(userId)) {
-            linksByUser.set(userId, []);
-        }
-
-        linksByUser.get(userId).push(link);
+        if (!linksByUser.has(userId)) linksByUser.set(userId, []);
+        linksByUser.get(userId).push({
+            ...link,
+            trackedVisits: visitsByLink.get(link._id.toString()) || 0
+        });
     }
 
     for (const campaign of campaigns) {
         const userId = campaign.createdBy?.toString();
         if (!userId) continue;
-
-        if (!campaignsByUser.has(userId)) {
-            campaignsByUser.set(userId, []);
-        }
-
+        if (!campaignsByUser.has(userId)) campaignsByUser.set(userId, []);
         campaignsByUser.get(userId).push(campaign);
     }
 
     const usersWithDetails = users.map(user => {
-        const userId = user._id.toString();
-
+        const id = user._id.toString();
+        const userLinks = linksByUser.get(id) || [];
         return {
             ...user,
-            links: linksByUser.get(userId) || [],
-            campaigns: campaignsByUser.get(userId) || []
+            links: userLinks,
+            campaigns: campaignsByUser.get(id) || [],
+            trackedVisits: userLinks.reduce((total, link) => total + link.trackedVisits, 0)
         };
     });
 
-    res.render("routes/admin/routes/viewUser.ejs", {
-        users: usersWithDetails
-    });
+    res.render("routes/admin/routes/viewUser.ejs", { users: usersWithDetails });
 }));
-
 // View all user links with their campaigns
 router.get("/links", isAdmin, asyncWrap(async (req, res) => {
     const [links, campaigns] = await Promise.all([
