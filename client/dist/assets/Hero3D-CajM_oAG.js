@@ -1,4 +1,4 @@
-import{r as ta,j as Oo}from"./index-Bl5GVV3D.js";/**
+import{r as ta,j as Oo}from"./index-BlUg0Q07.js";/**
  * @license
  * Copyright 2010-2024 Three.js Authors
  * SPDX-License-Identifier: MIT
