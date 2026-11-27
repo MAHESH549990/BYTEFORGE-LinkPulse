@@ -501,7 +501,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-    Chart.defaults.color = "#74847c";
+    Chart.defaults.color = "#6c7890";
     Chart.defaults.font.family = "DM Sans, system-ui, sans-serif";
 
     // Backend data passed from Express
@@ -538,8 +538,8 @@
             datasets: [{
                 label: "Recorded Visits",
                 data: dailyClicks,
-                borderColor: "#23675b",
-                backgroundColor: "rgba(35, 103, 91, 0.14)",
+                borderColor: "#315edb",
+                backgroundColor: "rgba(49, 94, 219, 0.14)",
                 fill: true,
                 tension: 0.35,
                 borderWidth: 3,
@@ -590,12 +590,12 @@
             datasets: [{
                 data: browserValues,
                 backgroundColor: [
-                    "#23675b",
-                    "#6caa8e",
-                    "#df9468",
-                    "#91b8a6",
-                    "#397c6b",
-                    "#a7c9bb"
+                    "#315edb",
+                    "#7894eb",
+                    "#f07860",
+                    "#aab9f4",
+                    "#496bdc",
+                    "#d1d9fb"
                 ],
                 borderWidth: 2,
                 borderColor: "#ffffff"
@@ -624,9 +624,9 @@
             datasets: [{
                 data: deviceValues,
                 backgroundColor: [
-                    "#23675b",
-                    "#6caa8e",
-                    "#df9468"
+                    "#315edb",
+                    "#7894eb",
+                    "#f07860"
                 ],
                 borderWidth: 2,
                 borderColor: "#ffffff"
@@ -655,7 +655,7 @@
             datasets: [{
                 label: "Visits",
                 data: referrerValues,
-                backgroundColor: "#23675b",
+                backgroundColor: "#315edb",
                 borderRadius: 6,
                 maxBarThickness: 35
             }]
